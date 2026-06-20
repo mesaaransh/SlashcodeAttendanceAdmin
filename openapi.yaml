@@ -1,0 +1,484 @@
+openapi: 3.0.0
+info:
+  title: Slashcode Attendance API
+  description: Backend API for managing a facial recognition attendance system, including a device API for tablets and an admin API for the dashboard.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+components:
+  securitySchemes:
+    DeviceAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Long-lived JWT token obtained during device pairing.
+    AdminAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Admin JWT token obtained upon login.
+paths:
+  /api/v1/health:
+    get:
+      tags:
+        - Device
+      summary: Health check
+      responses:
+        '200':
+          description: Server is healthy
+  /api/v1/devices/pair:
+    post:
+      tags:
+        - Device
+      summary: Pair a device using a pairing code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                  description: The pairing code
+      responses:
+        '200':
+          description: Device successfully paired
+  /api/v1/devices/status:
+    get:
+      tags:
+        - Device
+      summary: Check if the current device is active/enabled
+      security:
+        - DeviceAuth: []
+      responses:
+        '200':
+          description: Returns the active status of the device
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  uuid:
+                    type: string
+                  name:
+                    type: string
+                  is_active:
+                    type: boolean
+        '401':
+          description: Missing or invalid device token
+  /api/v1/users:
+    get:
+      tags:
+        - Device
+      summary: List users for the device's company
+      security:
+        - DeviceAuth: []
+      responses:
+        '200':
+          description: A list of users
+  /api/v1/users/register:
+    post:
+      tags:
+        - Device
+      summary: Register a new user from the device
+      security:
+        - DeviceAuth: []
+      responses:
+        '201':
+          description: User registered successfully
+  /api/v1/users/{id}:
+    delete:
+      tags:
+        - Device
+      summary: Delete an existing user from the device
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - DeviceAuth: []
+      responses:
+        '200':
+          description: User deleted successfully
+        '404':
+          description: User not found or unauthorized
+  /api/v1/attendance/events:
+    post:
+      tags:
+        - Device
+      summary: Submit attendance scan events
+      security:
+        - DeviceAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  enum: [IN, OUT]
+                confidence:
+                  type: number
+                scanned_at:
+                  type: string
+                  format: date-time
+                latitude:
+                  type: number
+                longitude:
+                  type: number
+      responses:
+        '201':
+          description: Event recorded successfully
+  /api/admin/auth/login:
+    post:
+      tags:
+        - Admin Auth
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Successful login
+  /api/admin/auth/me:
+    get:
+      tags:
+        - Admin Auth
+      summary: Get current admin profile
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Admin profile
+  /api/admin/dashboard:
+    get:
+      tags:
+        - Admin Dashboard
+      summary: Dashboard statistics
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Statistics
+  /api/admin/companies:
+    get:
+      tags:
+        - Admin Companies
+      summary: List companies
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: List of companies
+    post:
+      tags:
+        - Admin Companies
+      summary: Create company
+      security:
+        - AdminAuth: []
+      responses:
+        '201':
+          description: Company created
+  /api/admin/companies/{id}:
+    get:
+      tags:
+        - Admin Companies
+      summary: Get company
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Company details
+    put:
+      tags:
+        - Admin Companies
+      summary: Update company
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Company updated
+    delete:
+      tags:
+        - Admin Companies
+      summary: Delete company
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Company deleted
+  /api/admin/locations:
+    get:
+      tags:
+        - Admin Locations
+      summary: List locations
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: List of locations
+    post:
+      tags:
+        - Admin Locations
+      summary: Create location
+      security:
+        - AdminAuth: []
+      responses:
+        '201':
+          description: Location created
+  /api/admin/locations/{id}:
+    get:
+      tags:
+        - Admin Locations
+      summary: Get location
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Location details
+    put:
+      tags:
+        - Admin Locations
+      summary: Update location
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Location updated
+    delete:
+      tags:
+        - Admin Locations
+      summary: Delete location
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Location deleted
+  /api/admin/users:
+    get:
+      tags:
+        - Admin Users
+      summary: List users
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: List of users
+    post:
+      tags:
+        - Admin Users
+      summary: Create user
+      security:
+        - AdminAuth: []
+      responses:
+        '201':
+          description: User created
+  /api/admin/users/{id}:
+    get:
+      tags:
+        - Admin Users
+      summary: Get user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: User details
+    put:
+      tags:
+        - Admin Users
+      summary: Update user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: User updated
+    delete:
+      tags:
+        - Admin Users
+      summary: Delete user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: User deleted
+  /api/admin/devices:
+    get:
+      tags:
+        - Admin Devices
+      summary: List devices
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: List of devices
+  /api/admin/devices/{id}:
+    get:
+      tags:
+        - Admin Devices
+      summary: Get device
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Device details
+    put:
+      tags:
+        - Admin Devices
+      summary: Update device
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Device updated
+    delete:
+      tags:
+        - Admin Devices
+      summary: Delete device
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Device deleted
+  /api/admin/pairing-codes:
+    get:
+      tags:
+        - Admin Pairing Codes
+      summary: List pairing codes
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: List of pairing codes
+    post:
+      tags:
+        - Admin Pairing Codes
+      summary: Generate new pairing code
+      security:
+        - AdminAuth: []
+      responses:
+        '201':
+          description: Pairing code generated
+  /api/admin/pairing-codes/{id}:
+    delete:
+      tags:
+        - Admin Pairing Codes
+      summary: Revoke pairing code
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Pairing code revoked
+  /api/admin/attendance:
+    get:
+      tags:
+        - Admin Attendance
+      summary: List attendance logs
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Paginated attendance logs
+  /api/admin/attendance/summary:
+    get:
+      tags:
+        - Admin Attendance
+      summary: Attendance summary by date
+      security:
+        - AdminAuth: []
+      responses:
+        '200':
+          description: Attendance summary
